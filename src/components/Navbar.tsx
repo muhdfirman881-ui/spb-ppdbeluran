@@ -343,8 +343,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => handleUnitClick(null)}
               className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${!activeUnitId
-                  ? 'bg-gov-gold-500/10 text-gov-gold-600 dark:text-gov-gold-400 font-bold'
-                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                ? 'bg-gov-gold-500/10 text-gov-gold-600 dark:text-gov-gold-400 font-bold'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
                 }`}
             >
               Laman Utama
@@ -355,8 +355,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => setIsUnitsDropdownOpen(!isUnitsDropdownOpen)}
                 className={`flex items-center space-x-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${activeUnitId
-                    ? 'bg-gov-gold-500/10 text-gov-gold-600 dark:text-gov-gold-400 font-bold'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                  ? 'bg-gov-gold-500/10 text-gov-gold-600 dark:text-gov-gold-400 font-bold'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
                   }`}
               >
                 <span>Unit & Sektor</span>
@@ -400,8 +400,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                                     }
                                   }}
                                   className={`w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center justify-between transition-colors ${activeUnitId === u.unitId
-                                      ? 'bg-gov-gold-500/15 text-gov-gold-600 dark:text-gov-gold-400 font-semibold'
-                                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    ? 'bg-gov-gold-500/15 text-gov-gold-600 dark:text-gov-gold-400 font-semibold'
+                                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                                     }`}
                                 >
                                   <div className="flex items-center space-x-2.5 truncate">
@@ -556,8 +556,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                             }
                           }}
                           className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between ${activeUnitId === u.unitId
-                              ? 'bg-gov-gold-500/15 text-gov-gold-600 dark:text-gov-gold-400 font-semibold'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-gov-navy-900/60'
+                            ? 'bg-gov-gold-500/15 text-gov-gold-600 dark:text-gov-gold-400 font-semibold'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-gov-navy-900/60'
                             }`}
                         >
                           <div className="flex items-center space-x-2 truncate">
