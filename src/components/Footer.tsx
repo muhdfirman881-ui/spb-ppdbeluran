@@ -15,6 +15,7 @@ import {
   Compass,
   Building2,
   Map,
+  Pencil,
 } from 'lucide-react';
 
 interface FooterProps {
@@ -192,8 +193,8 @@ export const Footer: React.FC<FooterProps> = ({ meta, onOpenLoginModal }) => {
                 onClick={onOpenLoginModal}
                 className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 sm:py-3 rounded-xl bg-gov-navy-900 hover:bg-gov-gold-500 text-gov-gold-400 hover:text-gov-navy-950 font-bold text-xs border border-gov-gold-500/30 transition-all duration-200 shadow-sm"
               >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Log Masuk Pegawai</span>
+                <Pencil className="w-4 h-4" />
+                <span>Akses Admin</span>
               </button>
             </div>
           </div>

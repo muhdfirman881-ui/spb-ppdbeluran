@@ -8,20 +8,23 @@ import {
   FlaskConical,
   Calculator,
   Landmark,
-  RefreshCw,
   Moon,
   Accessibility,
-  Tv,
-  Folder,
   ArrowRight,
   FileText,
   ExternalLink,
   Layers,
   Search,
   X,
-  Cpu,
   ChevronDown,
   ChevronUp,
+  Languages,
+  Atom,
+  HeartHandshake,
+  Laptop,
+  Wrench,
+  History,
+  GraduationCap,
 } from 'lucide-react';
 
 interface UnitsSectionProps {
@@ -48,39 +51,57 @@ export const UnitsSection: React.FC<UnitsSectionProps> = ({
     }));
   };
 
-  const getUnitIcon = (iconName: string) => {
-    switch (iconName.toLowerCase()) {
-      case 'book-open':
-      case 'book':
-        return <BookOpen className="w-5 h-5 text-gov-gold-500" />;
-      case 'globe':
-        return <Globe className="w-5 h-5 text-gov-gold-500" />;
-      case 'flask':
-      case 'flask-conical':
-        return <FlaskConical className="w-5 h-5 text-gov-gold-500" />;
-      case 'calculator':
-        return <Calculator className="w-5 h-5 text-gov-gold-500" />;
-      case 'landmark':
-        return <Landmark className="w-5 h-5 text-gov-gold-500" />;
-      case 'refresh':
-      case 'refresh-cw':
-        return <RefreshCw className="w-5 h-5 text-gov-gold-500" />;
-      case 'mosque':
-      case 'moon':
-        return <Moon className="w-5 h-5 text-gov-gold-500" />;
-      case 'accessibility':
-      case 'users':
-        return <Accessibility className="w-5 h-5 text-gov-gold-500" />;
-      case 'tv':
-      case 'monitor':
-        return <Tv className="w-5 h-5 text-gov-gold-500" />;
-      case 'cpu':
-      case 'tvet':
-      case 'wrench':
-        return <Cpu className="w-5 h-5 text-gov-gold-500" />;
-      default:
-        return <Folder className="w-5 h-5 text-gov-gold-500" />;
+  const getUnitIcon = (iconName: string = '', unitName: string = '', unitId: string = '') => {
+    const icon = iconName.toLowerCase();
+    const id = unitId.toLowerCase();
+    const name = unitName.toLowerCase();
+
+    if (icon === 'languages' || id.includes('bahasa') || name.includes('bahasa')) {
+      if (id.includes('bm') || name.includes('melayu')) return <BookOpen className="w-5 h-5 text-gov-gold-500" />;
+      if (id.includes('bi') || name.includes('inggeris')) return <Globe className="w-5 h-5 text-gov-gold-500" />;
+      return <Languages className="w-5 h-5 text-gov-gold-500" />;
     }
+    if (icon === 'atom' || id.includes('sains-matematik') || name.includes('sains dan matematik')) {
+      return <Atom className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (
+      icon === 'heart-handshake' ||
+      icon === 'hearthandshake' ||
+      icon === 'refresh' ||
+      icon === 'refresh-cw' ||
+      id.includes('pemulihan') ||
+      name.includes('pemulihan')
+    ) {
+      return <HeartHandshake className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'laptop' || icon === 'tv' || icon === 'monitor' || id.includes('ustp') || name.includes('teknologi')) {
+      return <Laptop className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'wrench' || icon === 'cpu' || icon === 'tvet' || id.includes('tvet') || name.includes('tvet')) {
+      return <Wrench className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'history' || id.includes('sejarah') || name.includes('sejarah')) {
+      return <History className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'moon' || icon === 'mosque' || id.includes('islam') || name.includes('islam')) {
+      return <Moon className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'landmark' || id.includes('sains-sosial') || name.includes('sosial')) {
+      return <Landmark className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'book-open' || icon === 'book' || id.includes('bm')) {
+      return <BookOpen className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'globe' || id.includes('bi')) {
+      return <Globe className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'flask' || icon === 'flask-conical' || id.includes('sains')) {
+      return <FlaskConical className="w-5 h-5 text-gov-gold-500" />;
+    }
+    if (icon === 'calculator' || id.includes('matematik')) {
+      return <Calculator className="w-5 h-5 text-gov-gold-500" />;
+    }
+    return <GraduationCap className="w-5 h-5 text-gov-gold-500" />;
   };
 
   // Filtered categories and units
@@ -267,7 +288,7 @@ export const UnitsSection: React.FC<UnitsSectionProps> = ({
                         <div className="flex items-center sm:block gap-3.5 min-w-0 flex-1">
                           <div className="flex items-center justify-between sm:mb-4 shrink-0">
                             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gov-gold-500/10 border border-gov-gold-500/20 flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
-                              {getUnitIcon(u.icon)}
+                              {getUnitIcon(u.icon, u.unitName, u.unitId)}
                             </div>
                             <div className="hidden sm:flex items-center space-x-1.5">
                               {u.hasDocuments && (

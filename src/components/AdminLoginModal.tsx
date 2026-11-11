@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   X,
-  Lock,
+  Pencil,
   AlertCircle,
   Loader2,
   RefreshCw,
@@ -133,11 +133,11 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-6">
           <div className="flex items-center space-x-3">
             <div className="p-2.5 rounded-2xl bg-gov-gold-500/10 text-gov-gold-600 dark:text-gov-gold-400">
-              <Lock className="w-5 h-5" />
+              <Pencil className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                Log Masuk Pentadbir
+                Akses Admin
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Sektor Pembelajaran PPD Beluran
@@ -259,10 +259,10 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                 </svg>
               </div>
               <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                Log Masuk Rasmi Google Workspace KPM
+                Akses Admin Google Workspace KPM
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
-                Log masuk yang disahkan terus oleh Google menggunakan akaun rasmi KPM (@moe.gov.my). Tiada kata laluan diperlukan dan identiti dilindungi sepenuhnya.
+                Akses yang disahkan terus oleh Google menggunakan akaun rasmi KPM (@moe.gov.my). Tiada kata laluan diperlukan dan identiti dilindungi sepenuhnya.
               </p>
             </div>
           )}
@@ -300,8 +300,8 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               {isLoading
                 ? 'Menghubungkan ke Google...'
                 : lastAccount
-                ? 'Log Masuk dengan Akaun Lain'
-                : 'Log Masuk dengan Google Workspace'}
+                ? 'Akses Admin dengan Akaun Lain'
+                : 'Akses Admin dengan Google Workspace'}
             </span>
             <ArrowRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
           </button>

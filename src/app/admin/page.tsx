@@ -22,7 +22,7 @@ import {
   ArrowLeft,
   Bell,
   Image as ImageIcon,
-  Folder,
+  GraduationCap,
   Layers,
   Users,
   FileText,
@@ -626,7 +626,7 @@ export default function AdminDashboardPage() {
               [
                 { id: 'hebahan', label: 'Hebahan', icon: Bell },
                 { id: 'album', label: 'Hero Album', icon: ImageIcon },
-                { id: 'units', label: 'Unit Sektor', icon: Folder },
+                { id: 'units', label: 'Unit Sektor', icon: GraduationCap },
                 { id: 'content', label: 'Kandungan Unit', icon: Layers },
                 { id: 'employees', label: 'Pegawai & Staf', icon: Users },
                 { id: 'documents', label: 'Dokumen & Modul', icon: FileText },

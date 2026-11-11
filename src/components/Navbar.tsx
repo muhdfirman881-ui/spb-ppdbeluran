@@ -8,9 +8,8 @@ import {
   X,
   Moon,
   Sun,
-  Lock,
+  Pencil,
   ChevronDown,
-  Folder,
   Home,
   ExternalLink,
   ShieldCheck,
@@ -20,6 +19,18 @@ import {
   Bell,
   Layers,
   FileText,
+  Languages,
+  Atom,
+  HeartHandshake,
+  Laptop,
+  Wrench,
+  History,
+  BookOpen,
+  Globe,
+  FlaskConical,
+  Calculator,
+  Landmark,
+  GraduationCap,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -32,6 +43,59 @@ interface NavbarProps {
   isAdminLoggedIn?: boolean;
   onPreviewDocument?: (doc: DocumentRecord) => void;
 }
+
+const getNavbarUnitIcon = (unit: Unit) => {
+  const icon = (unit.icon || '').toLowerCase();
+  const id = (unit.unitId || '').toLowerCase();
+  const name = (unit.unitName || '').toLowerCase();
+
+  if (icon === 'languages' || id.includes('bahasa') || name.includes('bahasa')) {
+    if (id.includes('bm') || name.includes('melayu')) return BookOpen;
+    if (id.includes('bi') || name.includes('inggeris')) return Globe;
+    return Languages;
+  }
+  if (icon === 'atom' || id.includes('sains-matematik') || name.includes('sains dan matematik')) {
+    return Atom;
+  }
+  if (
+    icon === 'heart-handshake' ||
+    icon === 'hearthandshake' ||
+    icon === 'refresh-cw' ||
+    icon === 'refresh' ||
+    id.includes('pemulihan') ||
+    name.includes('pemulihan')
+  ) {
+    return HeartHandshake;
+  }
+  if (icon === 'laptop' || icon === 'tv' || icon === 'monitor' || id.includes('ustp') || name.includes('teknologi')) {
+    return Laptop;
+  }
+  if (icon === 'wrench' || icon === 'cpu' || icon === 'tvet' || id.includes('tvet') || name.includes('tvet')) {
+    return Wrench;
+  }
+  if (icon === 'history' || id.includes('sejarah') || name.includes('sejarah')) {
+    return History;
+  }
+  if (icon === 'moon' || icon === 'mosque' || id.includes('islam') || name.includes('islam')) {
+    return Moon;
+  }
+  if (icon === 'landmark' || id.includes('sains-sosial') || name.includes('sosial')) {
+    return Landmark;
+  }
+  if (icon === 'book-open' || icon === 'book' || id.includes('bm')) {
+    return BookOpen;
+  }
+  if (icon === 'globe' || id.includes('bi')) {
+    return Globe;
+  }
+  if (icon === 'flask' || icon === 'flask-conical' || id.includes('sains')) {
+    return FlaskConical;
+  }
+  if (icon === 'calculator' || id.includes('matematik')) {
+    return Calculator;
+  }
+  return GraduationCap;
+};
 
 export const Navbar: React.FC<NavbarProps> = ({
   meta,
@@ -341,7 +405,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                                     }`}
                                 >
                                   <div className="flex items-center space-x-2.5 truncate">
-                                    <Folder className="w-3.5 h-3.5 text-gov-gold-500 flex-shrink-0" />
+                                    {React.createElement(getNavbarUnitIcon(u), {
+                                      className: 'w-3.5 h-3.5 text-gov-gold-500 flex-shrink-0',
+                                    })}
                                     <span className="truncate">{u.unitName}</span>
                                   </div>
                                   {isExt && (
@@ -402,8 +468,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={onOpenLoginModal}
                 className="ml-2 inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-gov-gold-500 dark:hover:border-gov-gold-500 text-slate-700 dark:text-slate-200 hover:text-gov-gold-600 dark:hover:text-gov-gold-400 text-xs font-semibold tracking-wide transition-all"
               >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Log Masuk</span>
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Akses Admin</span>
               </button>
             )}
           </nav>
@@ -495,7 +561,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             }`}
                         >
                           <div className="flex items-center space-x-2 truncate">
-                            <Folder className="w-3 h-3 text-gov-gold-500 flex-shrink-0" />
+                            {React.createElement(getNavbarUnitIcon(u), {
+                              className: 'w-3 h-3 text-gov-gold-500 flex-shrink-0',
+                            })}
                             <span className="truncate">{u.unitName}</span>
                           </div>
                           {isExt && (
@@ -527,8 +595,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm"
               >
-                <Lock className="w-4 h-4" />
-                <span>Log Masuk Pegawai</span>
+                <Pencil className="w-4 h-4" />
+                <span>Akses Admin</span>
               </button>
             )}
           </div>
