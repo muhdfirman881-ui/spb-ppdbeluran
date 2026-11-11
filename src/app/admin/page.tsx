@@ -36,6 +36,7 @@ import {
   AlertCircle,
   Loader2,
   ExternalLink,
+  X,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -161,6 +162,62 @@ export default function AdminDashboardPage() {
     router.push('/');
   };
 
+  // --- Helper: Compress Image Before Upload to avoid Payload Size Limits ---
+  const compressImageFile = async (
+    file: File,
+    maxWidth = 1600,
+    maxHeight = 1600,
+    quality = 0.82
+  ): Promise<{ data: string; contentType: string }> => {
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      const reader = new FileReader();
+      const rawData = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      return { data: rawData, contentType: file.type };
+    }
+
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxWidth || height > maxHeight) {
+            if (width > height) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            } else {
+              width = Math.round((width * maxHeight) / height);
+              height = maxHeight;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve({ data: reader.result as string, contentType: file.type });
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', quality);
+          resolve({ data: compressed, contentType: 'image/jpeg' });
+        };
+        img.onerror = () => {
+          resolve({ data: reader.result as string, contentType: file.type });
+        };
+        img.src = reader.result as string;
+      };
+      reader.onerror = () => {
+        resolve({ data: '', contentType: file.type });
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
   // --- Base64 File Uploader Helper ---
   const handleFileUpload = async (
     file: File,
@@ -168,14 +225,10 @@ export default function AdminDashboardPage() {
   ): Promise<{ fileId: string; viewUrl: string; directUrl: string; fileName: string } | null> => {
     setIsUploading(true);
     try {
-      const reader = new FileReader();
-      const base64Promise = new Promise<string>((resolve, reject) => {
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-
-      const base64Data = await base64Promise;
+      const { data: base64Data, contentType } = await compressImageFile(file);
+      if (!base64Data) {
+        throw new Error('Gagal membaca data fail.');
+      }
 
       const res = await fetch('/api/admin/upload', {
         method: 'POST',
@@ -183,7 +236,7 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({
           data: base64Data,
           fileName: file.name,
-          contentType: file.type,
+          contentType,
           folderId,
         }),
       });
@@ -734,36 +787,115 @@ export default function AdminDashboardPage() {
                     />
                   </div>
 
-                  {/* Image upload */}
+                  {/* Image upload & Google Drive ID */}
                   <div>
                     <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
-                      Imej Hebahan (Google Drive)
+                      Imej Hebahan (ID Fail Google Drive / URL / Muat Naik Fail)
                     </label>
-                    <div className="flex items-center space-x-3">
+                    <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
                       <input
-                        type="file"
-                        accept="image/*"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const res = await handleFileUpload(file);
-                            if (res) {
-                              setEditingAnnouncement({
-                                ...editingAnnouncement,
-                                imageUrl: `https://lh3.googleusercontent.com/d/${res.fileId}`,
-                              });
-                            }
-                          }
-                        }}
-                        className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gov-gold-500 file:text-gov-navy-950 hover:file:bg-gov-gold-600"
+                        type="text"
+                        placeholder="Tampal ID fail Google Drive (cth: 1uM0wo3a7aAZKBZn6RHkFjF8PtyXwGSQL) atau URL imej"
+                        value={editingAnnouncement.imageUrl || ''}
+                        onChange={(e) =>
+                          setEditingAnnouncement({
+                            ...editingAnnouncement,
+                            imageUrl: e.target.value,
+                          })
+                        }
+                        className="flex-1 px-3 py-2 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs focus:border-gov-gold-500 focus:outline-none"
                       />
-                      {editingAnnouncement.imageUrl && (
-                        <span className="text-xs text-emerald-600 font-semibold flex items-center space-x-1">
-                          <CheckCircle className="w-3.5 h-3.5" />
-                          <span>Imej Terpilih</span>
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label
+                          className={`inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-gov-gold-500 hover:bg-gov-gold-600 text-gov-navy-950 font-bold text-xs transition-colors cursor-pointer shadow-xs ${
+                            isUploading ? 'opacity-50 pointer-events-none' : ''
+                          }`}
+                        >
+                          {isUploading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          <span>{isUploading ? 'Memuat naik...' : 'Pilih Fail'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={isUploading}
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                const res = await handleFileUpload(file);
+                                if (res) {
+                                  setEditingAnnouncement({
+                                    ...editingAnnouncement,
+                                    imageUrl: `https://lh3.googleusercontent.com/d/${res.fileId}`,
+                                  });
+                                }
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+                        <a
+                          href="https://drive.google.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shrink-0 border border-slate-200 dark:border-slate-700"
+                          title="Buka Google Drive untuk memuat naik imej"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 text-gov-gold-500" />
+                          <span>Buka Drive</span>
+                        </a>
+                      </div>
                     </div>
+                    <span className="text-[10px] text-slate-400 mt-1 block leading-relaxed">
+                      Kaedah 1: Klik <strong>&quot;Pilih Fail&quot;</strong> untuk muat naik terus &bull; Kaedah 2: Klik <strong>&quot;Buka Drive&quot;</strong>, muat naik imej, pastikan perkongsian <em>&quot;Anyone with the link can view&quot;</em>, dan tampal ID fail di sini.
+                    </span>
+
+                    {editingAnnouncement.imageUrl && (
+                      <div className="mt-2.5 flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={getOptimizedImageUrl(editingAnnouncement.imageUrl)}
+                            alt="Pratonton Imej Hebahan"
+                            className="w-16 h-12 object-cover rounded-md border border-slate-200 dark:border-slate-700 bg-slate-800 shrink-0"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              const driveId = extractGoogleDriveFileId(editingAnnouncement.imageUrl);
+                              if (driveId && !target.dataset.triedFallback) {
+                                target.dataset.triedFallback = 'true';
+                                target.src = `https://lh3.googleusercontent.com/d/${driveId}`;
+                              } else {
+                                target.style.display = 'none';
+                              }
+                            }}
+                          />
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                              <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>Imej dikesan &amp; sedia disimpan</span>
+                            </span>
+                            <span className="text-[10px] text-slate-400 truncate max-w-xs">
+                              {editingAnnouncement.imageUrl}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingAnnouncement({
+                              ...editingAnnouncement,
+                              imageUrl: '',
+                            })
+                          }
+                          className="px-2.5 py-1 text-xs text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors shrink-0"
+                          title="Padam imej hebahan"
+                        >
+                          Padam Imej
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex justify-end space-x-3 pt-2">
