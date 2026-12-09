@@ -10,6 +10,7 @@ import {
   initialHeroSlides,
   initialAnnouncements,
   initialQuickAccess,
+  initialSectorStats,
 } from './mock-data';
 import {
   Unit,
@@ -21,6 +22,7 @@ import {
   Announcement,
   AuditLogEntry,
   QuickAccessService,
+  SectorStatCard,
   SystemInfo,
 } from '@/types';
 
@@ -34,6 +36,7 @@ class MemoryDatabase {
   heroSlides: HeroSlide[] = [...initialHeroSlides];
   announcements: Announcement[] = [...initialAnnouncements];
   quickAccess: QuickAccessService[] = [...initialQuickAccess];
+  sectorStats: SectorStatCard[] = [...initialSectorStats];
   auditLogs: AuditLogEntry[] = [
     {
       timestamp: new Date().toISOString(),
@@ -225,11 +228,18 @@ export class GoogleSheetsService {
             rawExternal === 'yes' ||
             rawExternal === '1';
 
+          const title = String(r[0] || '').trim();
+          const rawLink = String(r[3] || '#').trim();
+          const link =
+            title.toLowerCase().includes('keberadaan') && rawLink.includes('script.google.com')
+              ? AppConfig.E_KEBERADAAN_URL
+              : rawLink;
+
           return {
-            title: String(r[0] || '').trim(),
+            title,
             description: String(r[1] || '').trim(),
             icon: String(r[2] || 'globe').trim(),
-            link: String(r[3] || '#').trim(),
+            link,
             external: isExternal,
             order: Number(r[5] || idx + 1),
           };
@@ -1263,6 +1273,116 @@ export class GoogleSheetsService {
     return saveToCache(cacheKey, settings, 300000);
   }
 
+  // --- Sector Stats Cards (Kad Data & Statistik Sektor) ---
+  static async getSectorStats(): Promise<SectorStatCard[]> {
+    const sheets = this.getClient();
+    if (!sheets) {
+      return [...globalMemoryDb.sectorStats].sort((a, b) => a.order - b.order);
+    }
+
+    try {
+      const settings = await this.getSettings();
+      const rawJson = settings.SECTOR_STATS_JSON;
+      if (rawJson) {
+        const parsed = JSON.parse(rawJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed
+            .map((item: Partial<SectorStatCard>, idx: number) => ({
+              id: String(item.id || `stat_${idx + 1}`),
+              badge: String(item.badge || ''),
+              badgeHighlight: Boolean(item.badgeHighlight),
+              value: String(item.value || ''),
+              unit: String(item.unit || ''),
+              title: String(item.title || ''),
+              description: String(item.description || ''),
+              icon: String(item.icon || 'file-spreadsheet'),
+              linkLabel: String(item.linkLabel || 'Lihat Dokumen'),
+              documentTitle: String(item.documentTitle || item.title || ''),
+              documentFileId: String(item.documentFileId || ''),
+              documentCategory: String(item.documentCategory || 'Data & Laporan Sektor'),
+              order: Number(item.order || idx + 1),
+            }))
+            .sort((a, b) => a.order - b.order);
+        }
+      }
+    } catch (err) {
+      console.warn('Google Sheets getSectorStats parse error:', err);
+    }
+
+    return [...globalMemoryDb.sectorStats].sort((a, b) => a.order - b.order);
+  }
+
+  static async saveSectorStats(cards: SectorStatCard[]): Promise<SectorStatCard[]> {
+    invalidateSheetCache();
+    const normalized: SectorStatCard[] = cards.map((item, idx) => ({
+      id: sanitizeString(item.id || `stat_${idx + 1}`, 80),
+      badge: sanitizeString(item.badge, 120),
+      badgeHighlight: Boolean(item.badgeHighlight),
+      value: sanitizeString(item.value, 60),
+      unit: sanitizeString(item.unit, 80),
+      title: sanitizeString(item.title, 200),
+      description: sanitizeString(item.description, 500),
+      icon: sanitizeString(item.icon || 'file-spreadsheet', 50),
+      linkLabel: sanitizeString(item.linkLabel || 'Lihat Dokumen', 60),
+      documentTitle: sanitizeString(item.documentTitle || item.title, 250),
+      documentFileId: String(item.documentFileId || '').trim(),
+      documentCategory: sanitizeString(item.documentCategory || 'Data & Laporan Sektor', 120),
+      order: idx + 1,
+    }));
+
+    globalMemoryDb.sectorStats = [...normalized];
+
+    const sheets = this.getClient();
+    if (sheets) {
+      try {
+        const key = 'SECTOR_STATS_JSON';
+        const jsonVal = JSON.stringify(normalized);
+        const now = new Date().toISOString();
+
+        const rows =
+          (
+            await sheets.spreadsheets.values.get({
+              spreadsheetId: AppConfig.SPREADSHEET_ID,
+              range: `${AppConfig.SHEET_SETTINGS}!A2:A`,
+            })
+          ).data.values || [];
+
+        const rowIdx = rows.findIndex((r) => String(r[0] || '').trim() === key);
+        if (rowIdx > -1) {
+          const rowNum = rowIdx + 2;
+          await sheets.spreadsheets.values.update({
+            spreadsheetId: AppConfig.SPREADSHEET_ID,
+            range: `${AppConfig.SHEET_SETTINGS}!A${rowNum}:D${rowNum}`,
+            valueInputOption: 'RAW',
+            requestBody: {
+              values: [[key, jsonVal, 'Kad Data & Statistik Sektor', now]],
+            },
+          });
+        } else {
+          await sheets.spreadsheets.values.append({
+            spreadsheetId: AppConfig.SPREADSHEET_ID,
+            range: `${AppConfig.SHEET_SETTINGS}!A:D`,
+            valueInputOption: 'RAW',
+            requestBody: {
+              values: [[key, jsonVal, 'Kad Data & Statistik Sektor', now]],
+            },
+          });
+        }
+      } catch (err) {
+        console.warn('Google Sheets saveSectorStats error:', err);
+      }
+    }
+
+    await this.logAudit(
+      'SAVE_SECTOR_STATS',
+      'ADMIN',
+      'SUCCESS',
+      `Kemaskini ${normalized.length} kad Data & Statistik Sektor`
+    );
+
+    return normalized;
+  }
+
   // --- Quick Access ---
   static async getQuickAccess(): Promise<QuickAccessService[]> {
     const cacheKey = 'quick_access_all';
@@ -1290,11 +1410,18 @@ export class GoogleSheetsService {
               rawExternal === 'yes' ||
               rawExternal === '1';
 
+            const title = String(r[0] || '').trim();
+            const rawLink = String(r[3] || '#').trim();
+            const link =
+              title.toLowerCase().includes('keberadaan') && rawLink.includes('script.google.com')
+                ? AppConfig.E_KEBERADAAN_URL
+                : rawLink;
+
             return {
-              title: String(r[0] || '').trim(),
+              title,
               description: String(r[1] || '').trim(),
               icon: String(r[2] || 'globe').trim(),
-              link: String(r[3] || '#').trim(),
+              link,
               external: isExternal,
               order: Number(r[5] || idx + 1),
             };

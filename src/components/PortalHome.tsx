@@ -157,7 +157,10 @@ export const PortalHome: React.FC<PortalHomeProps> = ({ initialData }) => {
             />
 
             {/* Sektor Impact Metrics & Highlights */}
-            <SectorStatsSection onPreviewDocument={(doc) => setPreviewDoc(doc)} />
+            <SectorStatsSection
+              stats={data.sectorStats}
+              onPreviewDocument={(doc) => setPreviewDoc(doc)}
+            />
 
             {/* Quick Access Digital Services */}
             <QuickAccessSection

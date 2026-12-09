@@ -7,13 +7,14 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const [heroAlbum, announcements, units, categories, quickAccess, settings] = await Promise.all([
+    const [heroAlbum, announcements, units, categories, quickAccess, settings, sectorStats] = await Promise.all([
       GoogleSheetsService.getHeroAlbum(),
       GoogleSheetsService.getAnnouncements(6),
       GoogleSheetsService.getUnits(),
       GoogleSheetsService.getCategories(),
       GoogleSheetsService.getQuickAccess(),
       GoogleSheetsService.getSettings(),
+      GoogleSheetsService.getSectorStats(),
     ]);
 
     // Build hierarchy
@@ -32,6 +33,7 @@ export async function GET() {
       data: {
         heroAlbum,
         announcements,
+        sectorStats,
         unitsHierarchy,
         quickAccess,
         unitRegistry: units,

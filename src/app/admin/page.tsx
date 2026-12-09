@@ -11,9 +11,11 @@ import {
   UnitContent,
   Employee,
   DocumentRecord,
+  SectorStatCard,
   SystemInfo,
   AdminTab,
 } from '@/types';
+import { initialSectorStats } from '@/lib/mock-data';
 import { getErrorMessage } from '@/lib/errors';
 import { getOptimizedImageUrl, extractGoogleDriveFileId } from '@/lib/config';
 import {
@@ -37,6 +39,9 @@ import {
   Loader2,
   ExternalLink,
   X,
+  BarChart3,
+  Save,
+  RotateCcw,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -50,6 +55,7 @@ export default function AdminDashboardPage() {
   // Tab Data States
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
+  const [sectorStats, setSectorStats] = useState<SectorStatCard[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [categories, setCategories] = useState<UnitCategory[]>([]);
   const [selectedUnitIdForContent, setSelectedUnitIdForContent] = useState<string>('');
@@ -68,6 +74,7 @@ export default function AdminDashboardPage() {
 
   // File Upload Processing States
   const [isUploading, setIsUploading] = useState(false);
+  const [isSavingStats, setIsSavingStats] = useState(false);
   const [isSyncingDrive, setIsSyncingDrive] = useState(false);
   const [isRefreshingLogs, setIsRefreshingLogs] = useState(false);
 
@@ -84,14 +91,15 @@ export default function AdminDashboardPage() {
       if (data.success) {
         setUnitContentList(data.data);
       }
-    } catch {}
+    } catch { }
   }, []);
 
   const loadAllData = useCallback(async () => {
     try {
-      const [hebahanRes, albumRes, unitsRes, empRes, docRes, sysRes] = await Promise.all([
+      const [hebahanRes, albumRes, statsRes, unitsRes, empRes, docRes, sysRes] = await Promise.all([
         fetch('/api/admin/announcements').then((r) => r.json()),
         fetch('/api/admin/hero-album').then((r) => r.json()),
+        fetch('/api/admin/sector-stats').then((r) => r.json()),
         fetch('/api/admin/units').then((r) => r.json()),
         fetch('/api/admin/employees').then((r) => r.json()),
         fetch('/api/admin/documents').then((r) => r.json()),
@@ -100,6 +108,7 @@ export default function AdminDashboardPage() {
 
       if (hebahanRes.success) setAnnouncements(hebahanRes.data);
       if (albumRes.success) setHeroSlides(albumRes.data);
+      if (statsRes.success) setSectorStats(statsRes.data);
       if (unitsRes.success) {
         setUnits(unitsRes.data);
         if (unitsRes.data.length > 0) {
@@ -355,6 +364,92 @@ export default function AdminDashboardPage() {
     } catch {
       showToast('Gagal mengemas kini album.', 'error');
     }
+  };
+
+  // --- CRUD: Sector Stats Cards ---
+  const handleUpdateSectorStatField = <K extends keyof SectorStatCard>(
+    index: number,
+    field: K,
+    value: SectorStatCard[K]
+  ) => {
+    setSectorStats((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleAddSectorStat = () => {
+    if (sectorStats.length >= 6) {
+      showToast('Maksimum 6 kad statistik dibenarkan.', 'error');
+      return;
+    }
+    const newCard: SectorStatCard = {
+      id: `stat_${Date.now()}`,
+      badge: 'Kategori Data',
+      badgeHighlight: false,
+      value: '0%',
+      unit: 'Unit',
+      title: 'Kad Statistik Baharu',
+      description: 'Penerangan ringkas bagi data atau pencapaian sektor.',
+      icon: 'trending-up',
+      linkLabel: 'Lihat Dokumen',
+      documentTitle: 'Dokumen Statistik Sektor',
+      documentFileId: '',
+      documentCategory: 'Data & Laporan Sektor',
+      order: sectorStats.length + 1,
+    };
+    setSectorStats((prev) => [...prev, newCard]);
+  };
+
+  const handleRemoveSectorStat = (index: number) => {
+    if (sectorStats.length <= 1) {
+      showToast('Sekurang-kurangnya 1 kad statistik diperlukan.', 'error');
+      return;
+    }
+    setSectorStats((prev) =>
+      prev.filter((_, i) => i !== index).map((item, idx) => ({ ...item, order: idx + 1 }))
+    );
+  };
+
+  const handleMoveSectorStat = (index: number, direction: 'up' | 'down') => {
+    const targetIdx = direction === 'up' ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= sectorStats.length) return;
+    setSectorStats((prev) => {
+      const next = [...prev];
+      const temp = next[index];
+      next[index] = next[targetIdx];
+      next[targetIdx] = temp;
+      return next.map((item, idx) => ({ ...item, order: idx + 1 }));
+    });
+  };
+
+  const handleSaveSectorStats = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setIsSavingStats(true);
+    try {
+      const res = await fetch('/api/admin/sector-stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cards: sectorStats.map((item, idx) => ({ ...item, order: idx + 1 })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Gagal menyimpan kad statistik.');
+      }
+      setSectorStats(data.data);
+      showToast('Kad Data & Statistik Sektor berjaya dikemaskini!');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err) || 'Gagal mengemas kini kad statistik.', 'error');
+    } finally {
+      setIsSavingStats(false);
+    }
+  };
+
+  const handleResetDefaultStats = () => {
+    if (!confirm('Pulihkan tetapan asal 3 kad statistik (IPPK, Gred Purata SPM, Purata Lulus)?')) return;
+    setSectorStats(initialSectorStats);
+    showToast('Tetapan asal dipulihkan. Tekan "Simpan Perubahan" untuk menyimpan.');
   };
 
   // --- CRUD: Units ---
@@ -626,6 +721,7 @@ export default function AdminDashboardPage() {
               [
                 { id: 'hebahan', label: 'Hebahan', icon: Bell },
                 { id: 'album', label: 'Hero Album', icon: ImageIcon },
+                { id: 'stats', label: 'Data & Statistik', icon: BarChart3 },
                 { id: 'units', label: 'Unit Sektor', icon: GraduationCap },
                 { id: 'content', label: 'Kandungan Unit', icon: Layers },
                 { id: 'employees', label: 'Pegawai & Staf', icon: Users },
@@ -639,11 +735,10 @@ export default function AdminDashboardPage() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center space-x-2 px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'border-gov-gold-400 text-gov-gold-400 bg-gov-navy-900/60'
-                      : 'border-transparent text-slate-400 hover:text-slate-200'
-                  }`}
+                  className={`flex items-center space-x-2 px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${isActive
+                    ? 'border-gov-gold-400 text-gov-gold-400 bg-gov-navy-900/60'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{tab.label}</span>
@@ -657,11 +752,10 @@ export default function AdminDashboardPage() {
       {/* Floating Toast Notification */}
       {feedback && (
         <div
-          className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-xl flex items-center space-x-2.5 text-sm font-semibold animate-in slide-in-from-bottom-3 ${
-            feedback.type === 'success'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-red-600 text-white'
-          }`}
+          className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-xl flex items-center space-x-2.5 text-sm font-semibold animate-in slide-in-from-bottom-3 ${feedback.type === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-red-600 text-white'
+            }`}
         >
           {feedback.type === 'success' ? (
             <CheckCircle className="w-5 h-5 flex-shrink-0" />
@@ -807,9 +901,8 @@ export default function AdminDashboardPage() {
                       />
                       <div className="flex items-center gap-2 shrink-0">
                         <label
-                          className={`inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-gov-gold-500 hover:bg-gov-gold-600 text-gov-navy-950 font-bold text-xs transition-colors cursor-pointer shadow-xs ${
-                            isUploading ? 'opacity-50 pointer-events-none' : ''
-                          }`}
+                          className={`inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-gov-gold-500 hover:bg-gov-gold-600 text-gov-navy-950 font-bold text-xs transition-colors cursor-pointer shadow-xs ${isUploading ? 'opacity-50 pointer-events-none' : ''
+                            }`}
                         >
                           {isUploading ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1048,6 +1141,261 @@ export default function AdminDashboardPage() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* TAB 2B: DATA & STATISTIK SEKTOR */}
+        {activeTab === 'stats' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  Kad Maklumat &amp; Statistik Utama
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  Urus paparan ringkasan statistik, pencapaian, atau maklumat rasmi sektor di halaman utama portal.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetDefaultStats}
+                  className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200 dark:border-slate-700 transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Tetapan Asal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddSectorStat}
+                  disabled={sectorStats.length >= 6}
+                  className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors disabled:opacity-50"
+                >
+                  <Plus className="w-4 h-4 text-gov-gold-500" />
+                  <span>Tambah Kad</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveSectorStats()}
+                  disabled={isSavingStats}
+                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gov-gold-500 hover:bg-gov-gold-600 text-gov-navy-950 font-bold text-xs sm:text-sm shadow-sm transition-colors disabled:opacity-60"
+                >
+                  {isSavingStats ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
+                  <span>{isSavingStats ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveSectorStats} className="space-y-5">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {sectorStats.map((card, idx) => (
+                  <div
+                    key={card.id || idx}
+                    className="bg-white dark:bg-gov-navy-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3.5"
+                  >
+                    {/* Card Header */}
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                      <span className="text-xs font-bold text-gov-gold-600 dark:text-gov-gold-400">
+                        Kad #{idx + 1}
+                      </span>
+                      <div className="flex items-center space-x-1">
+                        <button
+                          type="button"
+                          onClick={() => handleMoveSectorStat(idx, 'up')}
+                          disabled={idx === 0}
+                          className="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                          title="Alih ke kiri"
+                        >
+                          &larr;
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveSectorStat(idx, 'down')}
+                          disabled={idx === sectorStats.length - 1}
+                          className="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                          title="Alih ke kanan"
+                        >
+                          &rarr;
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSectorStat(idx)}
+                          disabled={sectorStats.length <= 1}
+                          className="p-1 rounded text-slate-400 hover:text-red-500 disabled:opacity-40"
+                          title="Padam kad"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 1. Tajuk */}
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                        Tajuk
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={card.title}
+                        onChange={(e) => handleUpdateSectorStatField(idx, 'title', e.target.value)}
+                        placeholder="cth: Laporan Tahunan / Statistik Daerah"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold focus:border-gov-gold-500 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* 2. Paparan Utama & Label Tambahan */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                          Paparan Utama (Pilihan)
+                        </label>
+                        <input
+                          type="text"
+                          value={card.value}
+                          onChange={(e) => handleUpdateSectorStatField(idx, 'value', e.target.value)}
+                          placeholder="cth: 2026 / 48 / Aktif"
+                          className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs font-bold focus:border-gov-gold-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                          Keterangan Nilai (Pilihan)
+                        </label>
+                        <input
+                          type="text"
+                          value={card.unit}
+                          onChange={(e) => handleUpdateSectorStatField(idx, 'unit', e.target.value)}
+                          placeholder="cth: Sekolah / Daerah"
+                          className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs focus:border-gov-gold-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* 3. Kategori */}
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                        Kategori (Pilihan)
+                      </label>
+                      <input
+                        type="text"
+                        value={card.badge}
+                        onChange={(e) => handleUpdateSectorStatField(idx, 'badge', e.target.value)}
+                        placeholder="cth: Pengurusan / Statistik / Kurikulum"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs focus:border-gov-gold-500 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* 4. Huraian */}
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                        Huraian Ringkas
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={card.description}
+                        onChange={(e) =>
+                          handleUpdateSectorStatField(idx, 'description', e.target.value)
+                        }
+                        placeholder="Ringkasan formal maklumat atau statistik..."
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs focus:border-gov-gold-500 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* 5. Lampiran / Pautan */}
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                        Lampiran / Pautan (Pilihan)
+                      </label>
+                      <input
+                        type="text"
+                        value={card.documentFileId}
+                        onChange={(e) =>
+                          handleUpdateSectorStatField(idx, 'documentFileId', e.target.value)
+                        }
+                        placeholder="ID Drive atau URL pautan..."
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs font-mono focus:border-gov-gold-500 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* Optional Advanced Settings (Collapsed by default) */}
+                    <details className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                      <summary className="cursor-pointer text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-gov-gold-500 select-none">
+                        Tetapan Lanjutan (Ikon &amp; Label)
+                      </summary>
+                      <div className="mt-3 space-y-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                            Ikon
+                          </label>
+                          <select
+                            value={card.icon}
+                            onChange={(e) => handleUpdateSectorStatField(idx, 'icon', e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs focus:border-gov-gold-500 focus:outline-none"
+                          >
+                            <option value="file-spreadsheet">Dokumen / Laporan</option>
+                            <option value="graduation-cap">Akademik / Latihan</option>
+                            <option value="award">Pengiktirafan / Kualiti</option>
+                            <option value="trending-up">Prestasi / Trend</option>
+                            <option value="bar-chart">Statistik / Data</option>
+                            <option value="check-circle">Pengesahan / Status</option>
+                            <option value="book-open">Rujukan / Panduan</option>
+                            <option value="users">Organisasi / Warga</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                            Tajuk Lampiran
+                          </label>
+                          <input
+                            type="text"
+                            value={card.documentTitle}
+                            onChange={(e) =>
+                              handleUpdateSectorStatField(idx, 'documentTitle', e.target.value)
+                            }
+                            placeholder="Tajuk fail apabila dibuka"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-gov-navy-950 border border-slate-200 dark:border-slate-800 text-xs focus:border-gov-gold-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <label className="inline-flex items-center space-x-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(card.badgeHighlight)}
+                            onChange={(e) =>
+                              handleUpdateSectorStatField(idx, 'badgeHighlight', e.target.checked)
+                            }
+                            className="rounded border-slate-300 text-gov-gold-500 focus:ring-gov-gold-500"
+                          />
+                          <span>Serlahkan kategori dengan warna emas</span>
+                        </label>
+                      </div>
+                    </details>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  disabled={isSavingStats}
+                  className="inline-flex items-center space-x-2 px-6 py-2.5 rounded-xl bg-gov-gold-500 hover:bg-gov-gold-600 text-gov-navy-950 font-bold text-sm shadow-sm transition-colors disabled:opacity-60"
+                >
+                  {isSavingStats ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
+                  <span>{isSavingStats ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         )}
 
@@ -1502,11 +1850,10 @@ export default function AdminDashboardPage() {
                         <td className="py-3 px-4 text-slate-400">#{c.displayOrder}</td>
                         <td className="py-3 px-4 whitespace-nowrap">
                           <span
-                            className={`px-2 py-0.5 rounded-full font-semibold ${
-                              c.sectionType === 'responsibility'
-                                ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300'
-                                : 'bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-300'
-                            }`}
+                            className={`px-2 py-0.5 rounded-full font-semibold ${c.sectionType === 'responsibility'
+                              ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300'
+                              : 'bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-300'
+                              }`}
                           >
                             {c.sectionType === 'responsibility' ? 'Peranan' : 'Perkhidmatan'}
                           </span>
@@ -1761,11 +2108,10 @@ export default function AdminDashboardPage() {
                         <td className="py-3 px-4 text-slate-500">{emp.email || '-'}</td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded-full font-semibold ${
-                              emp.accessRole === 'admin'
-                                ? 'bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-300'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                            }`}
+                            className={`px-2 py-0.5 rounded-full font-semibold ${emp.accessRole === 'admin'
+                              ? 'bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-300'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                              }`}
                           >
                             {emp.accessRole}
                           </span>
@@ -2164,11 +2510,10 @@ export default function AdminDashboardPage() {
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
                           <span
-                            className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                              log.status === 'SUCCESS'
-                                ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300'
-                                : 'bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-300'
-                            }`}
+                            className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${log.status === 'SUCCESS'
+                              ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300'
+                              : 'bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-300'
+                              }`}
                           >
                             {log.status}
                           </span>

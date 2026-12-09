@@ -1,4 +1,4 @@
-import { Unit, UnitCategory, UnitContent, Employee, DocumentRecord, HeroSlide, Announcement, QuickAccessService } from '@/types';
+import { Unit, UnitCategory, UnitContent, Employee, DocumentRecord, HeroSlide, Announcement, QuickAccessService, SectorStatCard } from '@/types';
 
 export const initialCategories: UnitCategory[] = [
   {
@@ -254,7 +254,7 @@ export const initialQuickAccess: QuickAccessService[] = [
     title: 'E-Keberadaan Pegawai',
     description: 'Sistem pelaporan keberadaan dan pergerakan rasmi sektor.',
     icon: 'laptop',
-    link: 'https://script.google.com/macros/s/AKfycbwDy8XuqQHxgfoptFV_oLNlSiawkdwXk_LC46BKWnsreUW0P7piXMC4cfDC6ENYZl3F/exec',
+    link: 'https://e-keberadaan-ppdb.onrender.com/',
     external: true,
     order: 2,
   },
@@ -555,4 +555,53 @@ export const initialDocuments: DocumentRecord[] = [
     downloadUrl: '/api/files/1sPm2blfBwOT9LWyyf-f9dcJPMz8g8UnM?download=true',
   },
 ];
+
+export const initialSectorStats: SectorStatCard[] = [
+  {
+    id: 'stat_ippk',
+    badge: 'Pemantauan Kurikulum',
+    badgeHighlight: true,
+    value: 'Bil. 1',
+    unit: '/ 2026',
+    title: 'Data IPPK',
+    description: 'Instrumen Pemantauan Pengurusan Kurikulum sekolah-sekolah daerah Beluran.',
+    icon: 'file-spreadsheet',
+    linkLabel: 'Lihat Dokumen',
+    documentTitle: 'DATA IPPK BIL. 1 TAHUN 2026 PPD BELURAN',
+    documentFileId: '1pgomDtyB-4YcQBhJ4-VqO7Ytn-vToz-F',
+    documentCategory: 'Data & Laporan Kurikulum',
+    order: 1,
+  },
+  {
+    id: 'stat_gpd',
+    badge: 'Peperiksaan SPM',
+    badgeHighlight: false,
+    value: '5.12',
+    unit: 'GPD Daerah',
+    title: 'Gred Purata SPM',
+    description: 'Pencapaian Gred Purata Daerah (GPD) calon Sijil Pelajaran Malaysia daerah Beluran.',
+    icon: 'graduation-cap',
+    linkLabel: 'Lihat Dokumen',
+    documentTitle: 'GRED PURATA SPM PPD BELURAN',
+    documentFileId: '1WLFAd4JT9yNI7J_eOPscOCQonYUZvTAn',
+    documentCategory: 'Analisis Peperiksaan Awam',
+    order: 2,
+  },
+  {
+    id: 'stat_lulus_teras',
+    badge: 'Penguasaan Subjek',
+    badgeHighlight: false,
+    value: '89.4%',
+    unit: 'Lulus',
+    title: 'Purata Lulus Mata Pelajaran Teras',
+    description: 'Kadar kelulusan & penguasaan bagi mata pelajaran SPM seluruh daerah Beluran.',
+    icon: 'award',
+    linkLabel: 'Lihat Dokumen',
+    documentTitle: 'PURATA LULUS MATA PELAJARAN TERAS SPM PPD BELURAN',
+    documentFileId: '1LkxOVM5U9rRZiic8uX59ZUO4xm-kCutn',
+    documentCategory: 'Analisis Peperiksaan Awam',
+    order: 3,
+  },
+];
+
 

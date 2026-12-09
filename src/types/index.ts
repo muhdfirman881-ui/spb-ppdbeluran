@@ -125,6 +125,22 @@ export interface QuickAccessService {
   order: number;
 }
 
+export interface SectorStatCard {
+  id: string;
+  badge: string;
+  badgeHighlight?: boolean;
+  value: string;
+  unit: string;
+  title: string;
+  description: string;
+  icon: string;
+  linkLabel: string;
+  documentTitle: string;
+  documentFileId: string;
+  documentCategory?: string;
+  order: number;
+}
+
 export interface AuditLogEntry {
   timestamp: string;
   action: string;
@@ -151,6 +167,7 @@ export interface SessionUser {
 export interface InitialPortalData {
   heroAlbum: HeroSlide[];
   announcements: Announcement[];
+  sectorStats: SectorStatCard[];
   unitsHierarchy: {
     category: UnitCategory;
     units: Unit[];
@@ -176,6 +193,7 @@ export interface UnitPortalData {
 export type AdminTab =
   | 'hebahan'
   | 'album'
+  | 'stats'
   | 'units'
   | 'content'
   | 'employees'

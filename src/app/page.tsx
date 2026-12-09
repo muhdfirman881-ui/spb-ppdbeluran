@@ -7,10 +7,11 @@ import { InitialPortalData } from '@/types';
 export const revalidate = 180;
 
 export default async function HomePage() {
-  const [{ heroAlbum, announcements, units, categories, quickAccess }, settings] =
+  const [{ heroAlbum, announcements, units, categories, quickAccess }, settings, sectorStats] =
     await Promise.all([
       GoogleSheetsService.getBatchPortalData(),
       GoogleSheetsService.getSettings(),
+      GoogleSheetsService.getSectorStats(),
     ]);
 
   const unitsHierarchy = categories.map((cat) => ({
@@ -26,6 +27,7 @@ export default async function HomePage() {
   const initialData: InitialPortalData = {
     heroAlbum,
     announcements,
+    sectorStats,
     unitsHierarchy,
     quickAccess,
     unitRegistry: units,

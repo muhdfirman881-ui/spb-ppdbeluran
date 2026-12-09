@@ -84,3 +84,24 @@ export const DocumentSchema = z.object({
 export const LoginSchema = z.object({
   passphrase: z.string().min(1, 'Kata laluan diperlukan'),
 });
+
+export const SectorStatCardSchema = z.object({
+  id: z.string().min(1, 'ID kad diperlukan'),
+  badge: z.string().optional().default(''),
+  badgeHighlight: z.boolean().optional().default(false),
+  value: z.string().optional().default(''),
+  unit: z.string().optional().default(''),
+  title: z.string().min(2, 'Tajuk kad wajib diisi'),
+  description: z.string().optional().default(''),
+  icon: z.string().default('file-spreadsheet'),
+  linkLabel: z.string().default('Lihat Dokumen'),
+  documentTitle: z.string().optional().default(''),
+  documentFileId: z.string().optional().default(''),
+  documentCategory: z.string().optional().default('Maklumat & Statistik Sektor'),
+  order: z.coerce.number().default(1),
+});
+
+export const SectorStatsListSchema = z
+  .array(SectorStatCardSchema)
+  .min(1, 'Sekurang-kurangnya 1 kad statistik diperlukan')
+  .max(6, 'Maksimum 6 kad statistik dibenarkan');
