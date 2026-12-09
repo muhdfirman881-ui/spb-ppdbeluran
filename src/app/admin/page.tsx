@@ -1176,8 +1176,8 @@ export default function AdminDashboardPage() {
                   <span>Tambah Kad</span>
                 </button>
                 <button
-                  type="button"
-                  onClick={() => handleSaveSectorStats()}
+                  type="submit"
+                  form="sector-stats-form"
                   disabled={isSavingStats}
                   className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gov-gold-500 hover:bg-gov-gold-600 text-gov-navy-950 font-bold text-xs sm:text-sm shadow-sm transition-colors disabled:opacity-60"
                 >
@@ -1191,7 +1191,7 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <form onSubmit={handleSaveSectorStats} className="space-y-5">
+            <form id="sector-stats-form" onSubmit={handleSaveSectorStats} className="space-y-5">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 {sectorStats.map((card, idx) => (
                   <div
@@ -1379,21 +1379,6 @@ export default function AdminDashboardPage() {
                     </details>
                   </div>
                 ))}
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  disabled={isSavingStats}
-                  className="inline-flex items-center space-x-2 px-6 py-2.5 rounded-xl bg-gov-gold-500 hover:bg-gov-gold-600 text-gov-navy-950 font-bold text-sm shadow-sm transition-colors disabled:opacity-60"
-                >
-                  {isSavingStats ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4" />
-                  )}
-                  <span>{isSavingStats ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
-                </button>
               </div>
             </form>
           </div>
